@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SodaStream · Lifecycle Team Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg-base:#060E1C; --bg-surface:#0A1628; --bg-card:#0D1D33;
+  --bg-elevated:#112340; --border:#1A3050; --border-sub:#122038;
+  --blue:#0BB5E0; --bluedim:#0990B4; --sand:#D4B896; --sanddim:#a8916d;
+  --green:#22D07A; --red:#FF5A6E; --amber:#F5A623; --purple:#8B6CF6;
+  --tp:#EBF1F8; --ts:#7A9BBE; --tm:#3E5A7A;
+  --fd:'Barlow Condensed',sans-serif; --fm:'IBM Plex Mono',monospace; --fb:'Barlow',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg-base);color:var(--tp);font-family:'Barlow',sans-serif;font-size:13px;line-height:1.5;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg-base);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#0A1628 0%,#0D2240 100%);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:200;}
+.header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:.5;}
+.hbrand{display:flex;align-items:center;gap:14px;}
+.hlogo{height:32px;display:flex;align-items:center;}
+.hlogo img{height:32px;width:auto;filter:brightness(0) invert(1);}
+.htitle{font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:700;letter-spacing:.5px;}
+.hsub{font-size:10px;color:var(--ts);font-family:'IBM Plex Mono',monospace;letter-spacing:1px;}
+.hright{display:flex;align-items:center;gap:12px;}
+.live{display:flex;align-items:center;gap:6px;background:rgba(11,181,224,.08);border:1px solid rgba(11,181,224,.25);border-radius:20px;padding:4px 12px;font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--blue);}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.src-wrap{display:flex;flex-direction:column;gap:3px;align-items:center;}
+.src-lbl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);letter-spacing:1px;}
+.src-toggle{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.srcb{padding:5px 12px;font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--tm);background:var(--bg-elevated);cursor:pointer;border:none;border-right:1px solid var(--border);transition:all .2s;}
+.srcb:last-child{border-right:none;}
+.srcb.on{background:rgba(11,181,224,.15);color:var(--blue);}
+.srcb:hover:not(.on){color:var(--ts);}
+
+/* LAYOUT */
+.dash{padding:24px 32px;max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:24px;}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.st{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;display:flex;align-items:center;gap:10px;}
+.st::before{content:'';display:block;width:3px;height:13px;background:var(--blue);border-radius:2px;}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9px;font-family:'IBM Plex Mono',monospace;letter-spacing:.5px;}
+.tga{background:rgba(11,181,224,.1);color:#60d4f8;border:1px solid rgba(11,181,224,.2);}
+.tgo{background:rgba(139,108,246,.1);color:#b09bf8;border:1px solid rgba(139,108,246,.2);}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media(max-width:1100px){.g2,.g3,.g4{grid-template-columns:1fr;}}
+
+/* FILTERS */
+.fb{background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);letter-spacing:1px;text-transform:uppercase;}
+.fsel{background:var(--bg-elevated);border:1px solid var(--border);border-radius:6px;color:var(--tp);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:6px 24px 6px 10px;cursor:pointer;outline:none;min-width:130px;transition:border-color .2s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237A9BBE'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;}
+.fsel:hover,.fsel:focus{border-color:var(--blue);}
+.fdiv{width:1px;height:40px;background:var(--border);margin:0 4px;align-self:flex-end;}
+/* COMPARISON — single select, no PoP */
+.cmpbtns{display:flex;gap:4px;}
+.cb{background:var(--bg-elevated);border:1px solid var(--border);border-radius:5px;color:var(--tm);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 10px;cursor:pointer;transition:all .2s;}
+.cb:hover{border-color:var(--blue);color:var(--blue);}
+.cb.on{background:rgba(11,181,224,.12);border-color:var(--blue);color:var(--blue);}
+.appbtn{background:linear-gradient(135deg,var(--blue),var(--bluedim));border:none;border-radius:6px;color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:600;padding:8px 22px;cursor:pointer;letter-spacing:.5px;transition:opacity .2s;margin-left:auto;align-self:flex-end;}
+.appbtn:hover{opacity:.85;}
+
+/* KPI CARDS */
+.kgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:12px;}
+@media(max-width:1500px){.kgrid{grid-template-columns:repeat(4,1fr);}}
+@media(max-width:900px){.kgrid{grid-template-columns:repeat(2,1fr);}}
+.kc{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;animation:fi .4s ease both;}
+.kc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kc.kblue::before{background:linear-gradient(90deg,var(--blue),transparent);}
+.kc.ksand::before{background:linear-gradient(90deg,var(--sand),transparent);}
+.kc.kgreen::before{background:linear-gradient(90deg,var(--green),transparent);}
+.kc.kred::before{background:linear-gradient(90deg,var(--red),transparent);}
+.kc.kpurple::before{background:linear-gradient(90deg,var(--purple),transparent);}
+.kc:hover{transform:translateY(-2px);border-color:var(--bluedim);}
+.kl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.kv{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;line-height:1;margin-bottom:8px;transition:all .3s;}
+.kv.vb{color:var(--blue);}
+.kv.vs{color:var(--sand);}
+.kv.vg{color:var(--green);}
+.kcomps{display:flex;flex-direction:column;gap:3px;}
+.kcp{display:flex;align-items:center;justify-content:space-between;}
+.kcl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;}
+.kcv{font-size:11px;font-family:'IBM Plex Mono',monospace;font-weight:500;transition:all .3s;}
+.kcv.up{color:var(--green);}
+.kcv.up::before{content:'▲ ';}
+.kcv.dn{color:var(--red);}
+.kcv.dn::before{content:'▼ ';}
+.kico{position:absolute;top:13px;right:13px;font-size:14px;opacity:.18;}
+@keyframes fi{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── CONVERSION FUNNEL PANEL ── */
+.funnel-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.funnel-steps{display:flex;align-items:center;gap:0;}
+.funnel-step{flex:1;background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;padding:14px 12px;text-align:center;position:relative;transition:border-color .2s;}
+.funnel-step:hover{border-color:var(--blue);}
+.fs-icon{font-size:18px;margin-bottom:6px;}
+.fs-label{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;}
+.fs-val{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;line-height:1;margin-bottom:6px;}
+.fs-rate{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--ts);}
+.fs-sub{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--ts);}
+.fs-drop{font-size:10px;font-family:'IBM Plex Mono',monospace;margin-top:4px;}
+.funnel-arrow{color:var(--border);font-size:20px;padding:0 4px;flex-shrink:0;align-self:center;}
+
+/* ── ENGAGEMENT TABLE ── */
+.eng-table{width:100%;border-collapse:collapse;font-size:12px;}
+.eng-table thead tr{background:var(--bg-elevated);border-radius:6px;}
+.eng-table th{padding:10px 14px;text-align:left;font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
+.eng-table th:first-child{border-radius:6px 0 0 6px;}
+.eng-table th:last-child{border-radius:0 6px 6px 0;}
+.eng-table tbody tr{border-bottom:1px solid var(--border-sub);transition:background .15s;}
+.eng-table tbody tr:hover{background:rgba(255,255,255,.02);}
+.eng-table tbody tr:last-child{border-bottom:none;}
+.eng-table td{padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ts);white-space:nowrap;}
+.eng-table td:first-child{color:var(--tp);font-weight:600;font-size:12px;}
+.eng-badge-row{display:flex;align-items:center;gap:6px;}
+.eng-bar-wrap{flex:1;min-width:60px;height:4px;background:var(--bg-surface);border-radius:2px;}
+.eng-bar{height:100%;border-radius:2px;transition:width .6s;}
+.eng-val-big{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;}
+.eng-trend{font-size:10px;font-family:'IBM Plex Mono',monospace;}
+.pos{color:var(--green);}
+.neg{color:var(--red);}
+.neu{color:var(--ts);}
+
+/* ── CUSTOMER REACH CARDS ── */
+.cog{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.coc{background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;}
+.coc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.coc.cc1::before{background:linear-gradient(90deg,var(--blue),transparent);}
+.coc.cc2::before{background:linear-gradient(90deg,var(--sand),transparent);}
+.coc.cc3::before{background:linear-gradient(90deg,var(--green),transparent);}
+.coc.cc4::before{background:linear-gradient(90deg,var(--purple),transparent);}
+.col-lbl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.co-val{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;line-height:1;margin-bottom:10px;}
+.co-deltas{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;}
+.co-delta{display:flex;justify-content:space-between;align-items:center;background:var(--bg-surface);border-radius:5px;padding:4px 8px;}
+.co-delta-lbl{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;}
+.co-delta-vals{display:flex;gap:8px;align-items:center;}
+.co-delta-num{font-size:10px;font-family:'IBM Plex Mono',monospace;font-weight:500;}
+.co-delta-pct{font-size:9px;font-family:'IBM Plex Mono',monospace;}
+.forecast-row{background:rgba(11,181,224,.06);border:1px solid rgba(11,181,224,.15);border-radius:6px;padding:6px 8px;display:flex;align-items:center;gap:6px;}
+.forecast-icon{font-size:12px;}
+.forecast-text{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--blue);}
+
+/* PRODUCT CARDS */
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.pcard{background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .2s,box-shadow .2s;}
+.pcard::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.pcard.pc1::after{background:linear-gradient(90deg,var(--blue),transparent);}
+.pcard.pc2::after{background:linear-gradient(90deg,var(--amber),transparent);}
+.pcard.pc3::after{background:linear-gradient(90deg,var(--purple),transparent);}
+.pcard.pc4::after{background:linear-gradient(90deg,var(--sand),transparent);}
+.pcard:hover,.pcard.acat{border-color:var(--blue);box-shadow:0 0 18px rgba(11,181,224,.12);}
+.pcard.acat{background:rgba(11,181,224,.05);}
+.pct{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;color:var(--ts);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.pmr{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.pml{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;}
+.pmv{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;}
+.pmv.v1{color:var(--blue);}
+.pmv.v2{color:var(--amber);}
+.pmv.v3{color:var(--purple);}
+.pmv.v4{color:var(--sand);}
+.ptrk{height:3px;background:var(--bg-surface);border-radius:2px;margin-top:7px;}
+.pfil{height:100%;border-radius:2px;transition:width .8s;}
+.phint{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);margin-top:8px;}
+
+/* DRILLDOWN */
+.ddwrap{display:none;}
+.ddwrap.vis{display:block;}
+.ddhead{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.ddtitle{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;}
+.ddbk{background:var(--bg-elevated);border:1px solid var(--border);border-radius:6px;color:var(--ts);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;cursor:pointer;transition:all .2s;}
+.ddbk:hover{border-color:var(--blue);color:var(--blue);}
+.ddtbl{width:100%;border-collapse:collapse;font-size:11px;font-family:'IBM Plex Mono',monospace;}
+.ddtbl th{padding:8px 12px;background:var(--bg-elevated);border-bottom:1px solid var(--border);text-align:left;font-size:9px;color:var(--tm);letter-spacing:1px;text-transform:uppercase;}
+.ddtbl td{padding:8px 12px;border-bottom:1px solid var(--border-sub);color:var(--ts);}
+.ddtbl tbody tr:hover{background:rgba(255,255,255,.02);}
+.ddtbl td:first-child{color:var(--tp);font-weight:500;}
+
+/* LIFECYCLE */
+.lcrow{display:grid;grid-template-columns:180px 1fr 90px 90px 90px 90px 90px;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border-sub);transition:background .15s;}
+.lcrow:hover{background:rgba(255,255,255,.015);}
+.lchdr{background:var(--bg-elevated);border-radius:6px;border-bottom:none;margin-bottom:4px;}
+.lchdr span{font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;}
+.lcstg{display:flex;align-items:center;gap:8px;}
+.lcdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.lcbar{display:flex;align-items:center;gap:8px;}
+.lcbg{flex:1;height:4px;background:var(--bg-surface);border-radius:2px;}
+.lcbf{height:100%;border-radius:2px;}
+.lcv{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ts);}
+.lcm{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ts);text-align:right;}
+
+/* EMAIL TYPE */
+.etgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.etc{background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center;}
+.etn{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.etv{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;}
+.ets{font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--tm);margin-top:2px;}
+.etr{font-size:11px;font-family:'IBM Plex Mono',monospace;margin-top:6px;}
+
+/* LTV */
+.ltvg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.ltvc{background:var(--bg-elevated);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:center;}
+.ltvl{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.ltvv{font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;color:var(--blue);}
+.ltvs{font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--ts);margin-top:2px;}
+
+/* LTV FILTERS */
+.ltv-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+.ltv-fb{display:flex;gap:4px;}
+.ltf{background:var(--bg-elevated);border:1px solid var(--border);border-radius:5px;color:var(--tm);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 10px;cursor:pointer;transition:all .2s;}
+.ltf:hover{border-color:var(--blue);color:var(--blue);}
+.ltf.on{background:rgba(11,181,224,.12);border-color:var(--blue);color:var(--blue);}
+
+/* CAMPAIGN TABLE */
+.tw{overflow-x:auto;border-radius:8px;border:1px solid var(--border-sub);}
+.tw-inner{max-height:420px;overflow-y:auto;}
+.tw-inner table thead tr{position:sticky;top:0;z-index:10;}
+.tbl-title{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--bg-elevated);border-radius:10px 10px 0 0;border-bottom:1px solid var(--border);}
+.tbl-title-text{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:1px;color:var(--tp);display:flex;align-items:center;gap:8px;}
+.tbl-title-text::before{content:'';display:block;width:3px;height:14px;background:var(--blue);border-radius:2px;}
+.expand-btn{display:flex;align-items:center;gap:6px;background:rgba(11,181,224,.1);border:1px solid rgba(11,181,224,.25);border-radius:6px;color:var(--blue);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 12px;cursor:pointer;transition:all .2s;}
+.expand-btn:hover{background:rgba(11,181,224,.18);}
+table{width:100%;border-collapse:collapse;font-size:11px;font-family:'IBM Plex Mono',monospace;}
+thead tr{background:var(--bg-elevated);}
+th{padding:8px 10px;text-align:left;white-space:nowrap;vertical-align:top;}
+.thtop{display:flex;align-items:center;gap:4px;color:var(--tm);font-size:9px;font-weight:500;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:color .2s;margin-bottom:4px;user-select:none;}
+.thtop:hover{color:var(--blue);}
+.cfi{width:100%;background:var(--bg-surface);border:1px solid var(--border-sub);border-radius:4px;color:var(--ts);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 6px;outline:none;}
+.cfi:focus{border-color:var(--blue);}
+.cfsel{width:100%;background:var(--bg-surface);border:1px solid var(--border-sub);border-radius:4px;color:var(--ts);font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 18px 3px 6px;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%237A9BBE'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;cursor:pointer;}
+.cfsel:focus{border-color:var(--blue);}
+tbody tr{border-bottom:1px solid var(--border-sub);transition:background .15s;}
+tbody tr:hover{background:rgba(255,255,255,.018);}
+tbody tr:last-child{border-bottom:none;}
+td{padding:8px 10px;color:var(--ts);white-space:nowrap;}
+td.b{color:var(--tp);font-weight:500;}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:600;letter-spacing:.5px;}
+.bt{background:rgba(11,181,224,.12);color:var(--blue);border:1px solid rgba(11,181,224,.2);}
+.ba{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.2);}
+.bj{background:rgba(139,108,246,.12);color:var(--purple);border:1px solid rgba(139,108,246,.2);}
+.bs{background:rgba(34,208,122,.1);color:var(--green);border:1px solid rgba(34,208,122,.2);}
+.nores{text-align:center;padding:24px;color:var(--tm);font-family:'IBM Plex Mono',monospace;font-size:11px;}
+
+/* TREND TABS */
+.tbbar{display:flex;gap:4px;}
+.tbbtn{padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:var(--bg-elevated);color:var(--tm);font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;transition:all .2s;}
+.tbbtn:hover{border-color:var(--blue);color:var(--blue);}
+.tbbtn.on{background:rgba(11,181,224,.1);border-color:var(--blue);color:var(--blue);}
+.chw{position:relative;width:100%;}
+.chw canvas{max-height:280px;}
+.chwt canvas{max-height:320px;}
+.footer{text-align:center;padding:24px;font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--tm);border-top:1px solid var(--border-sub);}
+.scroll-tbl{max-height:360px;overflow-y:auto;}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="hbrand">
+    <div class="hlogo"><img src="https://sodastream.com/cdn/shop/files/SST_logotype_white_RGB_1_2c0223e1-2e0b-4599-8b42-9e6ff84875a6.png?v=1757925049&width=500" alt="SodaStream" onerror="this.parentElement.innerHTML='<span style=\'font-family:Barlow Condensed,sans-serif;font-weight:900;font-size:20px;color:#fff;\'>SodaStream</span>'"></div>
+    <div>
+      <div class="htitle">Email Marketing Performance</div>
+      <!-- CHANGE: LIFECYCLE TEAM -->
+      <div class="hsub">LIFECYCLE TEAM · ECOMMERCE · Q1 2025</div>
+    </div>
+  </div>
+  <div class="hright">
+    <div class="src-wrap">
+      <span class="src-lbl">DATA SOURCE</span>
+      <div class="src-toggle">
+        <button class="srcb on" onclick="setSource('all',this)">ALL</button>
+        <button class="srcb" onclick="setSource('ga4',this)">GA4</button>
+        <button class="srcb" onclick="setSource('optimove',this)">OPTIMOVE</button>
+      </div>
+    </div>
+    <div class="live"><span class="ldot"></span>LIVE DATA</div>
+  </div>
+</header>
+
+<div class="dash">
+
+  <!-- ══ FILTERS ══ -->
+  <div class="fb">
+    <div class="fg"><span class="fl">Date Range</span>
+      <select class="fsel"><option>Jan 1 – Mar 17, 2025</option><option>MTD: Mar 1–17, 2025</option><option>Last 30 Days</option><option>Last 90 Days</option><option>Custom Range</option></select>
+    </div>
+    <div class="fg"><span class="fl">Email Type</span>
+      <select class="fsel"><option>All Types</option><option>Triggered</option><option>Ad Hoc</option><option>Journeys</option><option>Service</option></select>
+    </div>
+    <div class="fg"><span class="fl">Campaign Name</span>
+      <select class="fsel"><option>All Campaigns</option><option>Spring Refresh</option><option>Flavor Launch</option><option>CO2 Reminder</option><option>Machine Bundle</option></select>
+    </div>
+    <div class="fg"><span class="fl">Audience Segment</span>
+      <select class="fsel"><option>All Segments</option><option>New Subscribers</option><option>First Purchase</option><option>Repeat Buyers</option><option>Loyal Customers</option><option>Churn Risk</option></select>
+    </div>
+    <div class="fg"><span class="fl">Product Category</span>
+      <select class="fsel"><option>All Categories</option><option>Machines</option><option>Flavors</option><option>CO2 Cylinders</option><option>Accessories</option></select>
+    </div>
+    <div class="fg"><span class="fl">Market / Country</span>
+      <select class="fsel"><option>All Markets</option><option>US</option><option>UK</option><option>Germany</option><option>France</option><option>Australia</option></select>
+    </div>
+    <div class="fdiv"></div>
+    <!-- CHANGE: Single-select comparison, no PoP, randomize on click -->
+    <div class="fg"><span class="fl">Comparison</span>
+      <div class="cmpbtns">
+        <button class="cb on" id="cmpMTD"  onclick="setCmp('MTD',this)">MTD</button>
+        <button class="cb"    id="cmpYTD"  onclick="setCmp('YTD',this)">YTD</button>
+        <button class="cb"    id="cmpWOW"  onclick="setCmp('WoW',this)">WoW</button>
+        <button class="cb"    id="cmpYOY"  onclick="setCmp('YoY',this)">YoY</button>
+        <button class="cb"    id="cmpCUS"  onclick="setCmp('Custom',this)">Custom</button>
+      </div>
+    </div>
+    <button class="appbtn">Apply Filters</button>
+  </div>
+
+  <!-- ══ EXECUTIVE KPIs ══ -->
+  <div>
+    <div class="sh"><span class="st">Executive Summary</span><div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div></div>
+    <!-- CHANGE: 8 cards including UPLIFT -->
+    <div class="kgrid" id="kpiGrid">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- ══ CONVERSION FUNNEL PANEL ══ -->
+  <div class="funnel-panel">
+    <div class="sh">
+      <span class="st">Email-to-Purchase Funnel</span>
+      <div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div>
+    </div>
+    <!-- Steps -->
+    <div class="funnel-steps">
+      <div class="funnel-step" style="border-top:2px solid var(--blue);">
+        <div class="fs-icon">✉️</div>
+        <div class="fs-label">Delivered</div>
+        <div class="fs-val" style="color:var(--blue);">12.76M</div>
+        <div class="fs-rate" style="color:var(--ts);">Delivery Rate <strong style="color:var(--blue);">98.2%</strong></div>
+      </div>
+      <div class="funnel-arrow">›</div>
+      <div class="funnel-step" style="border-top:2px solid var(--blue);">
+        <div class="fs-icon">🖱️</div>
+        <div class="fs-label">Clicks</div>
+        <div class="fs-val" style="color:var(--blue);">525.9K</div>
+        <div class="fs-rate" style="color:var(--ts);">CTR <strong style="color:var(--blue);">4.12%</strong></div>
+      </div>
+      <div class="funnel-arrow">›</div>
+      <div class="funnel-step" style="border-top:2px solid var(--sand);">
+        <div class="fs-icon">🌐</div>
+        <div class="fs-label">Sessions</div>
+        <div class="fs-val" style="color:var(--sand);">418.2K</div>
+        <div class="fs-rate" style="color:var(--ts);">of clicks <strong style="color:var(--sand);">79.5%</strong></div>
+      </div>
+      <div class="funnel-arrow">›</div>
+      <div class="funnel-step" style="border-top:2px solid var(--amber);">
+        <div class="fs-icon">🛍️</div>
+        <div class="fs-label">Add to Cart</div>
+        <div class="fs-val" style="color:var(--amber);">186.4K</div>
+        <div class="fs-rate" style="color:var(--ts);">Cart Rate <strong style="color:var(--amber);">44.6%</strong></div>
+      </div>
+      <div class="funnel-arrow">›</div>
+      <div class="funnel-step" style="border-top:2px solid var(--green);">
+        <div class="fs-icon">✅</div>
+        <div class="fs-label">Purchase</div>
+        <div class="fs-val" style="color:var(--green);">128.4K</div>
+        <div class="fs-rate" style="color:var(--ts);">CVR <strong style="color:var(--green);">3.74%</strong></div>
+      </div>
+    </div>
+    <!-- 3 summary KPIs below -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;">
+      <div style="background:var(--bg-elevated);border-radius:7px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Cart Rate %</div><div style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--ts);">Sessions → Add to Cart</div></div>
+        <div style="text-align:right;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;color:var(--amber);">44.6%</div><div style="font-size:9px;font-family:'IBM Plex Mono',monospace;" class="pos">▲ 3.1pp YoY</div></div>
+      </div>
+      <div style="background:var(--bg-elevated);border-radius:7px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">CVR %</div><div style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--ts);">Clicks → Purchase</div></div>
+        <div style="text-align:right;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;color:var(--green);">3.74%</div><div style="font-size:9px;font-family:'IBM Plex Mono',monospace;" class="pos">▲ 0.42pp YoY</div></div>
+      </div>
+      <div style="background:var(--bg-elevated);border-radius:7px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:9px;font-family:'IBM Plex Mono',monospace;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Cart → Purchase</div><div style="font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--ts);">Add to Cart → Order</div></div>
+        <div style="text-align:right;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;color:var(--blue);">68.9%</div><div style="font-size:9px;font-family:'IBM Plex Mono',monospace;" class="pos">▲ 4.2pp YoY</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ENGAGEMENT RATES (redesigned table) ══ -->
+  <div class="g2">
+    <div class="card">
+      <div class="sh"><span class="st" style="font-size:13px;">Email Funnel Volume</span><span class="tag tgo">Optimove</span></div>
+      <div class="chw"><canvas id="funnelChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="sh"><span class="st" style="font-size:13px;">Engagement Rates</span><span class="tag tgo">Optimove</span></div>
+      <!-- CHANGE: Redesigned table layout -->
+      <table class="eng-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Rate</th>
+            <th>Volume</th>
+            <th>YoY Δ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Delivery Rate</td>
+            <td><span class="eng-val-big" style="color:var(--blue);">98.2%</span></td>
+            <td>12.76M</td>
+            <td class="pos eng-trend">▲ 0.3pp</td>
+          </tr>
+          <tr>
+            <td>Open Rate</td>
+            <td><span class="eng-val-big" style="color:var(--blue);">28.4%</span></td>
+            <td>3.62M</td>
+            <td class="pos eng-trend">▲ 2.1pp</td>
+          </tr>
+          <tr>
+            <td>CTR</td>
+            <td><span class="eng-val-big" style="color:var(--sand);">4.12%</span></td>
+            <td>525.9K</td>
+            <td class="pos eng-trend">▲ 0.5pp</td>
+          </tr>
+          <tr>
+            <td>CTOR</td>
+            <td><span class="eng-val-big" style="color:var(--purple);">14.5%</span></td>
+            <td>525.9K</td>
+            <td class="pos eng-trend">▲ 1.2pp</td>
+          </tr>
+          <tr>
+            <td>Cart Rate</td>
+            <td><span class="eng-val-big" style="color:var(--amber);">44.6%</span></td>
+            <td>186.4K</td>
+            <td class="pos eng-trend">▲ 3.1pp</td>
+          </tr>
+          <tr>
+            <td>CVR</td>
+            <td><span class="eng-val-big" style="color:var(--green);">3.74%</span></td>
+            <td>128.5K</td>
+            <td class="pos eng-trend">▲ 0.42pp</td>
+          </tr>
+          <tr>
+            <td>Unsubscribe Rate</td>
+            <td><span class="eng-val-big" style="color:var(--red);">0.12%</span></td>
+            <td>14.8K</td>
+            <td class="pos eng-trend">▼ 0.02pp ✓</td>
+          </tr>
+          <tr>
+            <td>Bounce Rate</td>
+            <td><span class="eng-val-big" style="color:var(--red);">1.84%</span></td>
+            <td>239.2K</td>
+            <td class="pos eng-trend">▼ 0.1pp ✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ CAMPAIGN TABLE ══ -->
+  <div class="card" style="padding:0;">
+    <!-- CHANGE: Title for the table, Expand/Less button -->
+    <div class="tbl-title">
+      <div class="tbl-title-text">📋 Campaign Performance — MTD Q1 2025</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div>
+        <button class="expand-btn" id="expandBtn" onclick="toggleExpand()">
+          <span id="expandIcon">⤢</span>
+          <span id="expandLabel">Expand (8)</span>
+        </button>
+      </div>
+    </div>
+    <div class="tw">
+      <div class="tw-inner">
+      <table id="cmpTable">
+        <thead>
+          <tr>
+            <th><div class="thtop">Campaign Name</div><input class="cfi" placeholder="Search…" oninput="filterTbl()"></th>
+            <th><div class="thtop">Date</div><input class="cfi" placeholder="…" oninput="filterTbl()"></th>
+            <th><div class="thtop">Type</div>
+              <select class="cfsel" onchange="filterTbl()"><option value="">All</option><option>Triggered</option><option>Ad Hoc</option><option>Journey</option><option>Service</option></select>
+            </th>
+            <th><div class="thtop">Segment</div>
+              <select class="cfsel" onchange="filterTbl()"><option value="">All</option><option>All</option><option>Machine Owners</option><option>First Purchase</option><option>Prospects</option><option>Loyal Customers</option><option>Churn Risk</option><option>Recent Buyers</option><option>All Buyers</option></select>
+            </th>
+            <th><div class="thtop">Targeted</div></th>
+            <th><div class="thtop">Delivered</div></th>
+            <th><div class="thtop">Delivery%</div></th>
+            <th><div class="thtop">OPR</div></th>
+            <th><div class="thtop">CTR</div></th>
+            <th><div class="thtop">CTOR</div></th>
+            <th><div class="thtop">Add to Cart</div></th>
+            <th><div class="thtop">Cart Rate%</div></th>
+            <th><div class="thtop">Unsub%</div></th>
+            <th><div class="thtop">Bounce%</div></th>
+            <th><div class="thtop">Sessions</div></th>
+            <th><div class="thtop">Orders</div></th>
+            <th><div class="thtop">CVR</div></th>
+            <th><div class="thtop">Revenue</div></th>
+            <th><div class="thtop">RPE</div></th>
+            <th><div class="thtop">AOV</div></th>
+            <th><div class="thtop">Uplift%</div></th>
+          </tr>
+        </thead>
+        <tbody id="ctbody"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PRODUCT PERFORMANCE ══ -->
+  <div>
+    <div class="sh"><span class="st">Product Performance</span><div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div></div>
+    <div class="pgrid">
+      <div class="pcard pc1 acat" data-cat="machines" onclick="selCat('machines',this)">
+        <div class="pct">🫧 Sparkling Water Machines</div>
+        <div class="pmr"><span class="pml">Revenue</span><span class="pmv v1">$2.14M</span></div>
+        <div class="pmr"><span class="pml">Units Sold</span><span class="pmv">18,240</span></div>
+        <div class="pmr"><span class="pml">Product Mix</span><span class="pmv">44.4%</span></div>
+        <div class="pmr"><span class="pml">Email Rev Share</span><span class="pmv v1">62.1%</span></div>
+        <div class="ptrk"><div class="pfil" style="width:44%;background:var(--blue);"></div></div>
+        <div class="phint">👆 Click to drill down</div>
+      </div>
+      <div class="pcard pc2" data-cat="flavors" onclick="selCat('flavors',this)">
+        <div class="pct">🍋 Flavors</div>
+        <div class="pmr"><span class="pml">Revenue</span><span class="pmv v2">$1.58M</span></div>
+        <div class="pmr"><span class="pml">Units Sold</span><span class="pmv">84,600</span></div>
+        <div class="pmr"><span class="pml">Product Mix</span><span class="pmv">32.8%</span></div>
+        <div class="pmr"><span class="pml">Email Rev Share</span><span class="pmv v2">54.7%</span></div>
+        <div class="ptrk"><div class="pfil" style="width:33%;background:var(--amber);"></div></div>
+        <div class="phint">👆 Click to drill down</div>
+      </div>
+      <div class="pcard pc3" data-cat="co2" onclick="selCat('co2',this)">
+        <div class="pct">🪨 CO2 Cylinders</div>
+        <div class="pmr"><span class="pml">Revenue</span><span class="pmv v3">$730K</span></div>
+        <div class="pmr"><span class="pml">Units Sold</span><span class="pmv">36,500</span></div>
+        <div class="pmr"><span class="pml">Product Mix</span><span class="pmv">15.1%</span></div>
+        <div class="pmr"><span class="pml">Email Rev Share</span><span class="pmv v3">48.3%</span></div>
+        <div class="ptrk"><div class="pfil" style="width:15%;background:var(--purple);"></div></div>
+        <div class="phint">👆 Click to drill down</div>
+      </div>
+      <div class="pcard pc4" data-cat="accessories" onclick="selCat('accessories',this)">
+        <div class="pct">🔧 Accessories</div>
+        <div class="pmr"><span class="pml">Revenue</span><span class="pmv v4">$360K</span></div>
+        <div class="pmr"><span class="pml">Units Sold</span><span class="pmv">12,800</span></div>
+        <div class="pmr"><span class="pml">Product Mix</span><span class="pmv">7.5%</span></div>
+        <div class="pmr"><span class="pml">Email Rev Share</span><span class="pmv v4">38.9%</span></div>
+        <div class="ptrk"><div class="pfil" style="width:8%;background:var(--sand);"></div></div>
+        <div class="phint">👆 Click to drill down</div>
+      </div>
+    </div>
+    <div class="card ddwrap vis" id="ddpanel">
+      <div class="ddhead">
+        <button class="ddbk" onclick="clearCat()">← All Categories</button>
+        <div class="ddtitle" id="ddtitle" style="color:var(--blue);">🫧 Sparkling Water Machines</div>
+        <div style="margin-left:auto;display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="ddtbl">
+          <thead><tr><th>Product</th><th>Revenue</th><th>Units</th><th>Mix%</th><th>Email Rev Share</th><th>Reorder Rate</th><th>AOV</th><th>ATC%</th><th>Purchase%</th></tr></thead>
+          <tbody id="ddbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="g2" style="margin-top:20px;">
+      <div class="card"><div class="sh"><span class="st" style="font-size:13px;">Revenue by Category</span></div><div class="chw"><canvas id="prodRevChart"></canvas></div></div>
+      <div class="card"><div class="sh"><span class="st" style="font-size:13px;">Units Sold by Category</span></div><div class="chw"><canvas id="prodUnitsChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ══ LIFECYCLE ══ -->
+  <div class="card">
+    <div class="sh"><span class="st">Lifecycle Performance</span><div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div></div>
+    <div class="lcrow lchdr"><span>Stage</span><span>Revenue Share</span><span>Revenue</span><span>Orders</span><span>CVR</span><span>RPE</span><span>OPR</span></div>
+    <div id="lcrows"></div>
+  </div>
+
+  <!-- ══ TRIGGERED vs CAMPAIGN ══ -->
+  <div>
+    <div class="sh"><span class="st">Triggered vs Campaign Revenue</span><div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div></div>
+    <div class="etgrid">
+      <div class="etc"><div class="etn">Triggered</div><div class="etv" style="color:var(--blue);">$2.07M</div><div class="ets">42.9% rev share</div><div class="etr" style="color:var(--blue);">RPE $0.52</div></div>
+      <div class="etc"><div class="etn">Ad Hoc</div><div class="etv" style="color:var(--amber);">$1.54M</div><div class="ets">31.9% rev share</div><div class="etr" style="color:var(--amber);">RPE $0.34</div></div>
+      <div class="etc"><div class="etn">Journeys</div><div class="etv" style="color:var(--purple);">$960K</div><div class="ets">19.9% rev share</div><div class="etr" style="color:var(--purple);">RPE $0.28</div></div>
+      <div class="etc"><div class="etn">Service</div><div class="etv" style="color:var(--green);">$250K</div><div class="ets">5.2% rev share</div><div class="etr" style="color:var(--green);">RPE $0.09</div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="sh"><span class="st" style="font-size:13px;">Revenue by Type (Monthly)</span></div><div class="chw"><canvas id="stkChart"></canvas></div></div>
+      <div class="card"><div class="sh"><span class="st" style="font-size:13px;">Revenue Share</span></div><div class="chw"><canvas id="pieChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ══ CUSTOMER REACH (with deltas + forecast) ══ -->
+  <div>
+    <div class="sh"><span class="st">Customer Reach</span><span class="tag tgo">Optimove</span></div>
+    <div class="cog">
+      <!-- Email Contactable -->
+      <div class="coc cc1">
+        <div class="col-lbl">Email Contactable</div>
+        <div class="co-val" style="color:var(--blue);">4.82M</div>
+        <div class="co-deltas">
+          <div class="co-delta">
+            <span class="co-delta-lbl">YoY</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+482K</span>
+              <span class="co-delta-pct pos">+11.1%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">MoM</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+38K</span>
+              <span class="co-delta-pct pos">+0.8%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">WoW</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+8.4K</span>
+              <span class="co-delta-pct pos">+0.2%</span>
+            </div>
+          </div>
+        </div>
+        <div class="forecast-row"><span class="forecast-icon">📈</span><span class="forecast-text">Forecast: +42K / mo → 5.34M by Dec '25</span></div>
+      </div>
+      <!-- SMS Contactable -->
+      <div class="coc cc2">
+        <div class="col-lbl">SMS Contactable</div>
+        <div class="co-val" style="color:var(--sand);">2.14M</div>
+        <div class="co-deltas">
+          <div class="co-delta">
+            <span class="co-delta-lbl">YoY</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+310K</span>
+              <span class="co-delta-pct pos">+16.9%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">MoM</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+24K</span>
+              <span class="co-delta-pct pos">+1.1%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">WoW</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+5.2K</span>
+              <span class="co-delta-pct pos">+0.2%</span>
+            </div>
+          </div>
+        </div>
+        <div class="forecast-row"><span class="forecast-icon">📈</span><span class="forecast-text">Forecast: +26K / mo → 2.45M by Dec '25</span></div>
+      </div>
+      <!-- Contactable vs DB -->
+      <div class="coc cc3">
+        <div class="col-lbl">Contactable vs Total DB</div>
+        <div class="co-val" style="color:var(--green);">68.4%</div>
+        <div class="co-deltas">
+          <div class="co-delta">
+            <span class="co-delta-lbl">YoY</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+3.2pp</span>
+              <span class="co-delta-pct pos">+4.9%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">MoM</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+0.4pp</span>
+              <span class="co-delta-pct pos">+0.6%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">WoW</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+0.1pp</span>
+              <span class="co-delta-pct pos">+0.1%</span>
+            </div>
+          </div>
+        </div>
+        <div class="forecast-row"><span class="forecast-icon">📈</span><span class="forecast-text">Forecast: Target 72% by Q3 '25</span></div>
+      </div>
+      <!-- Active Cohort -->
+      <div class="coc cc4">
+        <div class="col-lbl">Active Cohort (90d)</div>
+        <div class="co-val" style="color:var(--purple);">3.21M</div>
+        <div class="co-deltas">
+          <div class="co-delta">
+            <span class="co-delta-lbl">YoY</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+284K</span>
+              <span class="co-delta-pct pos">+9.7%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">MoM</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num neg">−18K</span>
+              <span class="co-delta-pct neg">−0.6%</span>
+            </div>
+          </div>
+          <div class="co-delta">
+            <span class="co-delta-lbl">WoW</span>
+            <div class="co-delta-vals">
+              <span class="co-delta-num pos">+12K</span>
+              <span class="co-delta-pct pos">+0.4%</span>
+            </div>
+          </div>
+        </div>
+        <div class="forecast-row"><span class="forecast-icon">📈</span><span class="forecast-text">Forecast: +28K / mo → 3.54M by Dec '25</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LTV FROM EMAIL ══ -->
+  <div>
+    <div class="sh"><span class="st">LTV from Email</span><div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div></div>
+    <div class="ltvg">
+      <div class="ltvc"><div class="ltvl">Email-Attributed LTV</div><div class="ltvv">$184</div><div class="ltvs">Per customer acquired via email</div></div>
+      <div class="ltvc"><div class="ltvl">Repeat Purchase Rate</div><div class="ltvv" style="color:var(--sand);">44.2%</div><div class="ltvs">Re-purchased after email</div></div>
+      <div class="ltvc"><div class="ltvl">Rev / Email Customer</div><div class="ltvv" style="color:var(--purple);">$37.60</div><div class="ltvs">Total rev ÷ email purchasers</div></div>
+    </div>
+    <!-- CHANGE: LTV filters + 2025 & 2026 cohorts -->
+    <div class="card">
+      <div class="sh"><span class="st" style="font-size:13px;">LTV by Acquisition Cohort</span></div>
+      <div class="ltv-filters">
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <span class="fl">View</span>
+          <div class="ltv-fb">
+            <button class="ltf on" onclick="setLtvView('ltv',this)">LTV ($)</button>
+            <button class="ltf" onclick="setLtvView('orders',this)">Avg Orders</button>
+            <button class="ltf" onclick="setLtvView('aov',this)">AOV ($)</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <span class="fl">Cohorts</span>
+          <div class="ltv-fb" id="cohortToggles">
+            <button class="ltf on" data-cohort="2022" onclick="toggleCohort('2022',this)">2022</button>
+            <button class="ltf on" data-cohort="2023" onclick="toggleCohort('2023',this)">2023</button>
+            <button class="ltf on" data-cohort="2024" onclick="toggleCohort('2024',this)">2024</button>
+            <button class="ltf on" data-cohort="2025" onclick="toggleCohort('2025',this)">2025</button>
+            <button class="ltf on" data-cohort="2026" onclick="toggleCohort('2026',this)">2026</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <span class="fl">Channels</span>
+          <div class="ltv-fb">
+            <button class="ltf on" onclick="this.classList.toggle('on')">Email</button>
+            <button class="ltf" onclick="this.classList.toggle('on')">SMS</button>
+            <button class="ltf" onclick="this.classList.toggle('on')">Push</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <span class="fl">Segment</span>
+          <select class="fsel" style="min-width:110px;" onchange="updateLtvChart()">
+            <option>All Segments</option>
+            <option>New Subscribers</option>
+            <option>First Purchase</option>
+            <option>Loyal Customers</option>
+          </select>
+        </div>
+      </div>
+      <div class="chw chwt"><canvas id="ltvChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ══ UPLIFT + DIRECT ══ -->
+  <div class="g2">
+    <div class="card"><div class="sh"><span class="st" style="font-size:13px;">Incrementality &amp; Uplift</span><span class="tag tgo">Optimove</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div style="background:var(--bg-elevated);border-radius:8px;padding:16px;text-align:center;"><div class="kl">Total Uplift</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:800;color:var(--blue);">$612K</div></div>
+        <div style="background:var(--bg-elevated);border-radius:8px;padding:16px;text-align:center;"><div class="kl">Uplift %</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:800;color:var(--sand);">14.6%</div></div>
+      </div>
+      <div class="chw"><canvas id="upliftChart"></canvas></div>
+    </div>
+    <div class="card"><div class="sh"><span class="st" style="font-size:13px;">Direct Response Revenue</span><span class="tag tgo">Optimove</span></div>
+      <div style="text-align:center;padding:12px 0 8px;">
+        <div class="kl">Direct Response Total</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:48px;font-weight:800;color:var(--blue);margin:6px 0;">$3.84M</div>
+        <div style="font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--tm);">79.7% of total email revenue</div>
+      </div>
+      <div class="chw"><canvas id="drChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ══ TREND ANALYSIS ══ -->
+  <div class="card">
+    <div class="sh"><span class="st">Trend Analysis</span><div style="display:flex;gap:6px;"><span class="tag tga">GA4</span><span class="tag tgo">Optimove</span></div></div>
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+      <div class="tbbar">
+        <button class="tbbtn on" onclick="swPer('12w',this)">12 Weeks</button>
+        <button class="tbbtn" onclick="swPer('6m',this)">6 Months</button>
+        <button class="tbbtn" onclick="swPer('12m',this)">12 Months</button>
+      </div>
+      <div style="margin-left:auto;">
+        <select class="fsel" style="min-width:130px;" onchange="swMet(this.value)">
+          <option value="revenue">Revenue</option>
+          <option value="open">Open Rate</option>
+          <option value="ctr">CTR</option>
+          <option value="cvr">Conv. Rate</option>
+          <option value="atc">Add to Cart %</option>
+          <option value="rpe">RPE</option>
+          <option value="delivered">Delivered</option>
+        </select>
+      </div>
+    </div>
+    <div class="chw chwt"><canvas id="trendChart"></canvas></div>
+  </div>
+
+</div>
+<footer class="footer">Lifecycle Team · Email Marketing Performance Dashboard · GA4 + Optimove · Last Refreshed: Mar 17, 2025 09:42 UTC</footer>
+
+<script>
+Chart.defaults.color='#7A9BBE';
+Chart.defaults.borderColor='#1A3050';
+Chart.defaults.font.family="'IBM Plex Mono',monospace";
+Chart.defaults.font.size=10;
+const BL='#0BB5E0',SA='#D4B896',GR='#22D07A',RE='#FF5A6E',AM='#F5A623',PU='#8B6CF6';
+function ra(h,a){const[,r,g,b]=/([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(h.slice(1));return `rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)},${a})`;}
+function rnd(base,variance){return +(base*(1+(Math.random()-.5)*variance)).toFixed(2);}
+function rndPct(base,variance){return +(base+(Math.random()-.5)*variance*base).toFixed(1);}
+function fmt(v,type){
+  if(type==='$M') return `$${(v/1e6).toFixed(2)}M`;
+  if(type==='$K') return `$${(v/1000).toFixed(0)}K`;
+  if(type==='$') return `$${v.toFixed(2)}`;
+  if(type==='pct') return `${v.toFixed(1)}%`;
+  if(type==='K') return `${(v/1000).toFixed(0)}K`;
+  if(type==='M') return `${(v/1e6).toFixed(2)}M`;
+  if(type==='#') return Math.round(v).toLocaleString();
+  return v;
+}
+
+/* ─────────────────────────────────
+   SOURCE TOGGLE
+───────────────────────────────── */
+function setSource(s,btn){
+  document.querySelectorAll('.srcb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelector('.live').innerHTML=`<span class="ldot"></span>${s==='all'?'LIVE DATA':s==='ga4'?'GA4 ONLY':'OPTIMOVE ONLY'}`;
+}
+
+/* ─────────────────────────────────
+   KPI DATA per comparison mode
+───────────────────────────────── */
+const kpiBase=[
+  {lbl:'Total Revenue',     base:4820000, type:'$M',  cls:'kblue', vCls:'vb', ico:'💰', variance:.15},
+  {lbl:'Orders',            base:128450,  type:'#',   cls:'ksand', vCls:'vs', ico:'🛒', variance:.12},
+  {lbl:'Conv. Rate',        base:3.74,    type:'pct', cls:'kblue', vCls:'',   ico:'📊', variance:.1},
+  {lbl:'RPE',               base:.38,     type:'$',   cls:'kblue', vCls:'vb', ico:'📧', variance:.15},
+  {lbl:'AOV',               base:37.52,   type:'$',   cls:'ksand', vCls:'vs', ico:'🧾', variance:.08},
+  {lbl:'Delivered',         base:12700000,type:'M',   cls:'kblue', vCls:'',   ico:'✉️', variance:.1},
+  {lbl:'Unsubscribes',      base:14820,   type:'#',   cls:'kred',  vCls:'',   ico:'🔕', variance:.2},
+  {lbl:'Uplift',            base:612000,  type:'$K',  cls:'kpurple',vCls:'',  ico:'⚡', variance:.18},
+];
+const cmpLabels={MTD:'MTD',YTD:'YTD',WoW:'WoW',YoY:'YoY',Custom:'Custom'};
+let activeCmp='MTD';
+
+function buildKpiCards(cmpKey){
+  const grid=document.getElementById('kpiGrid');
+  grid.innerHTML='';
+  kpiBase.forEach((k,i)=>{
+    const val=k.base;
+    const delta=rnd(val,(cmpKey==='YoY'?.18:cmpKey==='YTD'?.1:cmpKey==='WoW'?.05:.08))-val;
+    const pct=((delta/val)*100).toFixed(1);
+    const isUp=delta>=0;
+    const dispVal=fmt(val,k.type);
+    const dispDelta=(isUp?'+':'')+fmt(Math.abs(delta),k.type);
+    const div=document.createElement('div');
+    div.className=`kc ${k.cls}`;
+    div.style.animationDelay=`${i*.05}s`;
+    div.innerHTML=`<span class="kico">${k.ico}</span>
+      <div class="kl">${k.lbl}</div>
+      <div class="kv ${k.vCls}" id="kv${i}">${dispVal}</div>
+      <div class="kcomps">
+        <div class="kcp"><span class="kcl">${cmpLabels[cmpKey]}</span><span class="kcv ${isUp?'up':'dn'}" id="kd${i}">${dispDelta} (${isUp?'+':''}${pct}%)</span></div>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+buildKpiCards('MTD');
+
+/* ─────────────────────────────────
+   COMPARISON — single select, randomize
+───────────────────────────────── */
+function setCmp(key,btn){
+  document.querySelectorAll('.cmpbtns .cb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  activeCmp=key;
+  buildKpiCards(key);
+}
+
+/* ─────────────────────────────────
+   FUNNEL CHART
+───────────────────────────────── */
+new Chart(document.getElementById('funnelChart'),{type:'bar',data:{labels:['Targeted','Delivered','Opened','Clicked','ATC','Ordered'],datasets:[{data:[13000000,12760000,3623840,525912,186420,128450],backgroundColor:[ra(BL,.09),ra(BL,.18),ra(BL,.34),ra(BL,.55),ra(AM,.55),GR],borderColor:[ra(BL,.3),ra(BL,.4),ra(BL,.6),ra(BL,.8),AM,GR],borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#1A3050'},ticks:{callback:v=>v>=1e6?`${(v/1e6).toFixed(1)}M`:v>=1000?`${(v/1000).toFixed(0)}K`:v}}}}});
+
+/* ─────────────────────────────────
+   CAMPAIGN DATA
+───────────────────────────────── */
+const camps=[
+  {name:'Spring Refresh Launch',date:'Mar 1',type:'Ad Hoc',seg:'All',tgt:480000,del:470640,opr:'31.2%',ctr:'5.4%',ctor:'17.3%',atc:'44.2%',pr:'3.8%',unsub:'0.11%',bnc:'1.9%',sess:48200,ord:5240,cvr:'4.08%',rev:'$196,800',rpe:'$0.42',aov:'$37.56',upl:'18.4%'},
+  {name:'CO2 Refill Reminder',date:'Feb 28',type:'Triggered',seg:'Machine Owners',tgt:220000,del:217360,opr:'38.1%',ctr:'7.2%',ctor:'18.9%',atc:'52.1%',pr:'5.6%',unsub:'0.08%',bnc:'1.2%',sess:28400,ord:4180,cvr:'5.94%',rev:'$125,400',rpe:'$0.58',aov:'$29.99',upl:'22.1%'},
+  {name:'Flavor Discovery Bundle',date:'Feb 24',type:'Journey',seg:'First Purchase',tgt:168000,del:165216,opr:'34.7%',ctr:'6.1%',ctor:'17.6%',atc:'41.8%',pr:'4.2%',unsub:'0.13%',bnc:'1.7%',sess:19800,ord:2840,cvr:'4.52%',rev:'$88,040',rpe:'$0.53',aov:'$31.00',upl:'16.8%'},
+  {name:'Machine Bundle Promo',date:'Feb 18',type:'Ad Hoc',seg:'Prospects',tgt:390000,del:382200,opr:'26.4%',ctr:'3.8%',ctor:'14.4%',atc:'38.4%',pr:'3.2%',unsub:'0.15%',bnc:'2.0%',sess:36400,ord:3720,cvr:'3.19%',rev:'$148,800',rpe:'$0.39',aov:'$40.00',upl:'9.2%'},
+  {name:'VIP Loyalty Reward',date:'Feb 14',type:'Triggered',seg:'Loyal Customers',tgt:84000,del:83160,opr:'48.3%',ctr:'11.4%',ctor:'23.6%',atc:'61.4%',pr:'10.1%',unsub:'0.06%',bnc:'1.0%',sess:18200,ord:3480,cvr:'10.34%',rev:'$139,200',rpe:'$1.67',aov:'$40.00',upl:'31.4%'},
+  {name:'Win-Back Inactive',date:'Feb 10',type:'Journey',seg:'Churn Risk',tgt:142000,del:137340,opr:'18.2%',ctr:'2.1%',ctor:'11.5%',atc:'28.6%',pr:'1.8%',unsub:'0.28%',bnc:'3.3%',sess:6200,ord:620,cvr:'1.93%',rev:'$19,220',rpe:'$0.14',aov:'$31.00',upl:'4.8%'},
+  {name:'Accessories Cross-Sell',date:'Feb 7',type:'Triggered',seg:'Recent Buyers',tgt:196000,del:192080,opr:'29.8%',ctr:'4.9%',ctor:'16.4%',atc:'42.2%',pr:'4.3%',unsub:'0.10%',bnc:'2.0%',sess:21600,ord:2480,cvr:'4.32%',rev:'$74,400',rpe:'$0.39',aov:'$30.00',upl:'12.3%'},
+  {name:'Order Confirmation',date:'Ongoing',type:'Service',seg:'All Buyers',tgt:128450,del:126485,opr:'72.1%',ctr:'12.8%',ctor:'17.8%',atc:'71.4%',pr:'8.4%',unsub:'0.02%',bnc:'1.5%',sess:38400,ord:8200,cvr:'8.43%',rev:'$308,360',rpe:'$2.44',aov:'$37.60',upl:'N/A'},
+  {name:'Pepsi Flavor Drop',date:'Jan 28',type:'Ad Hoc',seg:'All',tgt:520000,del:509560,opr:'29.1%',ctr:'4.6%',ctor:'15.8%',atc:'40.8%',pr:'3.6%',unsub:'0.14%',bnc:'2.0%',sess:42000,ord:4680,cvr:'3.64%',rev:'$183,200',rpe:'$0.36',aov:'$39.14',upl:'13.7%'},
+  {name:'CO2 Subscription Upsell',date:'Jan 22',type:'Triggered',seg:'Machine Owners',tgt:180000,del:177480,opr:'41.2%',ctr:'8.4%',ctor:'20.4%',atc:'54.6%',pr:'6.7%',unsub:'0.09%',bnc:'1.4%',sess:26400,ord:3840,cvr:'6.80%',rev:'$115,200',rpe:'$0.65',aov:'$30.00',upl:'24.8%'},
+  {name:'New Subscriber Welcome',date:'Jan 15',type:'Journey',seg:'New Subscribers',tgt:96000,del:94080,opr:'42.8%',ctr:'8.1%',ctor:'18.9%',atc:'38.2%',pr:'3.4%',unsub:'0.18%',bnc:'2.0%',sess:14400,ord:1820,cvr:'3.62%',rev:'$54,600',rpe:'$0.58',aov:'$30.00',upl:'8.6%'},
+  {name:'Machine Reactivation',date:'Jan 10',type:'Triggered',seg:'Churn Risk',tgt:74000,del:72520,opr:'22.4%',ctr:'3.2%',ctor:'14.3%',atc:'32.4%',pr:'2.8%',unsub:'0.22%',bnc:'2.0%',sess:8600,ord:960,cvr:'3.42%',rev:'$96,000',rpe:'$1.32',aov:'$100.00',upl:'6.2%'},
+];
+
+const bcls={Triggered:'bt','Ad Hoc':'ba',Journey:'bj',Service:'bs'};
+let expanded=false;
+
+function renderTbl(rows, limit){
+  const tb=document.getElementById('ctbody'); tb.innerHTML='';
+  const display=limit?rows.slice(0,limit):rows;
+  if(!display.length){tb.innerHTML=`<tr><td colspan="21" class="nores">No campaigns match current filters.</td></tr>`;return;}
+  display.forEach(c=>{
+    const dp=((c.del/c.tgt)*100).toFixed(1)+'%';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="b">${c.name}</td><td>${c.date}</td>
+      <td><span class="badge ${bcls[c.type]||'bt'}">${c.type}</span></td>
+      <td>${c.seg}</td>
+      <td class="b">${c.tgt.toLocaleString()}</td>
+      <td>${c.del.toLocaleString()}</td>
+      <td class="pos">${dp}</td>
+      <td><span class="${parseFloat(c.opr)>30?'pos':''}">${c.opr}</span></td>
+      <td>${c.ctr}</td><td>${c.ctor}</td>
+      <td><span class="pos">${c.atc}</span></td>
+      <td><span class="pos">${c.pr}</span></td>
+      <td><span class="${parseFloat(c.unsub)>0.2?'neg':''}">${c.unsub}</span></td>
+      <td><span class="${parseFloat(c.bnc)>2.5?'neg':''}">${c.bnc}</span></td>
+      <td>${c.sess.toLocaleString()}</td>
+      <td class="b">${c.ord.toLocaleString()}</td>
+      <td><span class="${parseFloat(c.cvr)>4?'pos':''}">${c.cvr}</span></td>
+      <td class="b pos">${c.rev}</td>
+      <td class="pos">${c.rpe}</td>
+      <td>${c.aov}</td>
+      <td class="pos">${c.upl}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+/* Expand / Less */
+function toggleExpand(){
+  expanded=!expanded;
+  const icon=document.getElementById('expandIcon');
+  const lbl=document.getElementById('expandLabel');
+  const inner=document.querySelector('.tw-inner');
+  if(expanded){
+    icon.textContent='⤡';
+    lbl.textContent='Less (3)';
+    inner.style.maxHeight='420px';
+    renderTbl(getFilteredCamps(), null); // all rows, scroll
+  } else {
+    icon.textContent='⤢';
+    lbl.textContent='Expand (all)';
+    inner.style.maxHeight='none';
+    inner.style.overflowY='visible';
+    renderTbl(getFilteredCamps(), 3);
+  }
+}
+function getFilteredCamps(){
+  const ths=[...document.querySelectorAll('#cmpTable thead th')];
+  const fv=ths.map(th=>{const i=th.querySelector('.cfi'),s=th.querySelector('.cfsel');return(i?i.value:s?s.value:'').toLowerCase().trim();});
+  return camps.filter(c=>{
+    const vals=[c.name,c.date,c.type,c.seg];
+    return fv.every((f,i)=>!f||vals[i]===undefined||vals[i].toLowerCase().includes(f));
+  });
+}
+function filterTbl(){renderTbl(getFilteredCamps(), expanded?null:3);}
+renderTbl(camps,3);
+
+/* ─────────────────────────────────
+   PRODUCT DRILLDOWN
+───────────────────────────────── */
+const pdData={
+  machines:{title:'🫧 Sparkling Water Machines',col:BL,rows:[
+    {n:'Art',r:'$620K',u:'4,800',m:'29.0%',s:'68%',ro:'12%',a:'$129.17',atc:'52%',pr:'8.1%'},
+    {n:'Duo',r:'$540K',u:'3,600',m:'25.2%',s:'65%',ro:'10%',a:'$150.00',atc:'48%',pr:'7.4%'},
+    {n:'Terra',r:'$480K',u:'4,200',m:'22.4%',s:'61%',ro:'9%',a:'$114.28',atc:'46%',pr:'6.9%'},
+    {n:'eTerra',r:'$310K',u:'3,100',m:'14.5%',s:'58%',ro:'8%',a:'$100.00',atc:'44%',pr:'6.2%'},
+    {n:'Gaia',r:'$190K',u:'2,540',m:'8.9%',s:'52%',ro:'7%',a:'$74.80',atc:'40%',pr:'5.4%'},
+  ]},
+  flavors:{title:'🍋 Flavors',col:AM,rows:[
+    {n:'Pepsi Mix',r:'$380K',u:'24,600',m:'24.1%',s:'60%',ro:'58%',a:'$15.45',atc:'48%',pr:'4.2%'},
+    {n:'Classics Mix',r:'$310K',u:'18,800',m:'19.6%',s:'55%',ro:'62%',a:'$16.49',atc:'46%',pr:'4.0%'},
+    {n:'Diet Collection',r:'$268K',u:'16,400',m:'17.0%',s:'52%',ro:'54%',a:'$16.34',atc:'44%',pr:'3.8%'},
+    {n:'Lipton Tea',r:'$240K',u:'14,200',m:'15.2%',s:'51%',ro:'50%',a:'$16.90',atc:'43%',pr:'3.7%'},
+    {n:'7Up Flavors',r:'$220K',u:'10,600',m:'13.9%',s:'48%',ro:'46%',a:'$20.75',atc:'41%',pr:'3.5%'},
+    {n:'Other Flavors',r:'$162K',u:'12,000',m:'10.3%',s:'42%',ro:'40%',a:'$13.50',atc:'38%',pr:'3.2%'},
+  ]},
+  co2:{title:'🪨 CO2 Cylinders',col:PU,rows:[
+    {n:'Subscription',r:'$330K',u:'16,500',m:'45.2%',s:'55%',ro:'82%',a:'$20.00',atc:'62%',pr:'6.8%'},
+    {n:'Exchange',r:'$278K',u:'13,900',m:'38.1%',s:'48%',ro:'76%',a:'$20.00',atc:'58%',pr:'6.2%'},
+    {n:'Spare Cylinder',r:'$122K',u:'6,100',m:'16.7%',s:'40%',ro:'34%',a:'$20.00',atc:'42%',pr:'4.1%'},
+  ]},
+  accessories:{title:'🔧 Accessories',col:SA,rows:[
+    {n:"Fizz N' Go Bottles",r:'$148K',u:'5,400',m:'41.1%',s:'44%',ro:'28%',a:'$27.41',atc:'40%',pr:'3.8%'},
+    {n:'Plastic Bottles 1L',r:'$98K',u:'4,200',m:'27.2%',s:'38%',ro:'22%',a:'$23.33',atc:'36%',pr:'3.4%'},
+    {n:'Glass Bottle 1L',r:'$76K',u:'2,200',m:'21.1%',s:'36%',ro:'18%',a:'$34.55',atc:'34%',pr:'3.1%'},
+    {n:'EasyMix',r:'$38K',u:'1,000',m:'10.6%',s:'31%',ro:'14%',a:'$38.00',atc:'30%',pr:'2.8%'},
+  ]}
+};
+function selCat(cat,el){
+  document.querySelectorAll('.pcard').forEach(c=>c.classList.remove('acat'));
+  el.classList.add('acat');
+  const d=pdData[cat];
+  document.getElementById('ddtitle').textContent=d.title;
+  document.getElementById('ddtitle').style.color=d.col;
+  const tb=document.getElementById('ddbody');tb.innerHTML='';
+  d.rows.forEach(row=>{tb.innerHTML+=`<tr><td>${row.n}</td><td style="color:${d.col};font-weight:600;">${row.r}</td><td>${row.u}</td><td>${row.m}</td><td>${row.s}</td><td>${row.ro}</td><td>${row.a}</td><td>${row.atc}</td><td>${row.pr}</td></tr>`;});
+  document.getElementById('ddpanel').classList.add('vis');
+}
+function clearCat(){document.querySelectorAll('.pcard').forEach(c=>c.classList.remove('acat'));document.getElementById('ddpanel').classList.remove('vis');}
+selCat('machines',document.querySelector('[data-cat="machines"]'));
+
+/* PRODUCT CHARTS */
+new Chart(document.getElementById('prodRevChart'),{type:'doughnut',data:{labels:['Machines','Flavors','CO2','Accessories'],datasets:[{data:[2140000,1580000,730000,360000],backgroundColor:[ra(BL,.65),ra(AM,.65),ra(PU,.65),ra(SA,.65)],borderColor:[BL,AM,PU,SA],borderWidth:1.5,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:true,cutout:'62%',plugins:{legend:{position:'right',labels:{padding:14,boxWidth:10}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: $${(ctx.raw/1e6).toFixed(2)}M`}}}}});
+new Chart(document.getElementById('prodUnitsChart'),{type:'bar',data:{labels:['Machines','Flavors','CO2','Accessories'],datasets:[{data:[18240,84600,36500,12800],backgroundColor:[ra(BL,.5),ra(AM,.5),ra(PU,.5),ra(SA,.5)],borderColor:[BL,AM,PU,SA],borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#1A3050'},ticks:{callback:v=>v>=1000?`${(v/1000).toFixed(0)}K`:v}}}}});
+
+/* LIFECYCLE */
+const lc=[
+  {n:'New Subscribers',c:BL,p:8,r:'$386K',o:'10,240',cv:'2.14%',rp:'$0.21',op:'34.2%'},
+  {n:'First Purchase',c:SA,p:18,r:'$868K',o:'23,120',cv:'3.42%',rp:'$0.35',op:'36.8%'},
+  {n:'Repeat Customers',c:GR,p:34,r:'$1.64M',o:'43,680',cv:'4.88%',rp:'$0.51',op:'31.4%'},
+  {n:'Loyal Customers',c:PU,p:28,r:'$1.35M',o:'35,970',cv:'8.72%',rp:'$1.14',op:'48.3%'},
+  {n:'Churn Risk',c:RE,p:12,r:'$578K',o:'15,440',cv:'1.93%',rp:'$0.14',op:'18.2%'},
+];
+const lcCont=document.getElementById('lcrows');
+lc.forEach(l=>{lcCont.innerHTML+=`<div class="lcrow"><div class="lcstg"><span class="lcdot" style="background:${l.c}"></span><span>${l.n}</span></div><div class="lcbar"><div class="lcbg"><div class="lcbf" style="width:${l.p*3}%;background:${l.c}"></div></div><span class="lcv">${l.p}%</span></div><span class="lcm pos">${l.r}</span><span class="lcm">${l.o}</span><span class="lcm">${l.cv}</span><span class="lcm">${l.rp}</span><span class="lcm">${l.op}</span></div>`;});
+
+/* STACKED + PIE */
+const mos=['Oct','Nov','Dec','Jan','Feb','Mar'];
+new Chart(document.getElementById('stkChart'),{type:'bar',data:{labels:mos,datasets:[{label:'Triggered',data:[420,480,580,510,520,490],backgroundColor:ra(BL,.62),borderColor:BL,borderWidth:1},{label:'Ad Hoc',data:[280,340,420,360,380,340],backgroundColor:ra(AM,.62),borderColor:AM,borderWidth:1},{label:'Journeys',data:[160,190,240,210,220,200],backgroundColor:ra(PU,.62),borderColor:PU,borderWidth:1},{label:'Service',data:[48,58,72,62,65,55],backgroundColor:ra(GR,.5),borderColor:GR,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:true,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#1A3050'},ticks:{callback:v=>`$${v}K`}}},plugins:{legend:{labels:{padding:14,boxWidth:10}}}}});
+new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels:['Triggered','Ad Hoc','Journeys','Service'],datasets:[{data:[42.9,31.9,19.9,5.2],backgroundColor:[ra(BL,.65),ra(AM,.65),ra(PU,.65),ra(GR,.55)],borderColor:[BL,AM,PU,GR],borderWidth:1.5,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:true,cutout:'58%',plugins:{legend:{position:'bottom',labels:{padding:12,boxWidth:10}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw}%`}}}}});
+
+/* ─────────────────────────────────
+   LTV COHORT CHART (with 2025 & 2026 + filters)
+───────────────────────────────── */
+const ltvData={
+  ltv:{
+    '2022':[28,38,52,64,78,90,102,112,122,132,140,148],
+    '2023':[32,44,60,74,90,106,120,134,146,158,168,174],
+    '2024':[36,50,68,84,102,118,132,144,154,162,null,null],
+    '2025':[40,56,74,90,108,null,null,null,null,null,null,null],
+    '2026':[44,null,null,null,null,null,null,null,null,null,null,null],
+  },
+  orders:{
+    '2022':[1.2,1.6,2.1,2.6,3.0,3.4,3.8,4.1,4.5,4.8,5.1,5.3],
+    '2023':[1.4,1.8,2.4,3.0,3.6,4.1,4.6,5.0,5.4,5.8,6.1,6.3],
+    '2024':[1.6,2.2,2.8,3.4,4.0,4.6,5.1,5.5,5.9,6.2,null,null],
+    '2025':[1.8,2.4,3.2,3.8,4.4,null,null,null,null,null,null,null],
+    '2026':[2.0,null,null,null,null,null,null,null,null,null,null,null],
+  },
+  aov:{
+    '2022':[23,24,25,25,26,26,27,27,27,28,28,28],
+    '2023':[23,24,25,25,25,26,26,27,27,27,28,28],
+    '2024':[24,23,24,25,26,26,26,26,26,26,null,null],
+    '2025':[22,23,23,24,25,null,null,null,null,null,null,null],
+    '2026':[22,null,null,null,null,null,null,null,null,null,null,null],
+  }
+};
+const ltvColors={'2022':PU,'2023':SA,'2024':BL,'2025':GR,'2026':AM};
+let ltvView='ltv';
+let activeCohorts=new Set(['2022','2023','2024','2025','2026']);
+
+let ltvChart=null;
+function buildLtv(){
+  const labels=['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12'];
+  const viewLbl={ltv:'LTV ($)',orders:'Avg Orders',aov:'AOV ($)'};
+  const datasets=[...activeCohorts].map(yr=>({
+    label:`${yr} Cohort`,
+    data:ltvData[ltvView][yr],
+    borderColor:ltvColors[yr],
+    backgroundColor:ra(ltvColors[yr],.05),
+    borderWidth:yr==='2025'||yr==='2026'?2.5:2,
+    borderDash:yr==='2026'?[5,4]:yr==='2025'?[3,2]:[],
+    tension:.4,pointRadius:3,spanGaps:false
+  }));
+  return{labels,datasets};
+}
+function renderLtv(){
+  if(ltvChart)ltvChart.destroy();
+  ltvChart=new Chart(document.getElementById('ltvChart'),{type:'line',data:buildLtv(),options:{responsive:true,maintainAspectRatio:true,scales:{x:{grid:{display:false}},y:{grid:{color:'#1A3050'}}},plugins:{legend:{labels:{padding:14,boxWidth:10,usePointStyle:true}}}}});
+}
+renderLtv();
+function setLtvView(v,btn){ltvView=v;document.querySelectorAll('.ltv-filters .ltf').forEach(b=>{if(['ltv','orders','aov'].includes(b.dataset.view||''))return;});document.querySelectorAll('.ltv-fb:first-child .ltf').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderLtv();}
+function toggleCohort(yr,btn){if(activeCohorts.has(yr)){if(activeCohorts.size>1){activeCohorts.delete(yr);btn.classList.remove('on');}}else{activeCohorts.add(yr);btn.classList.add('on');}renderLtv();}
+function updateLtvChart(){renderLtv();}
+
+/* UPLIFT */
+new Chart(document.getElementById('upliftChart'),{type:'bar',data:{labels:camps.slice(0,6).map(c=>c.name.split(' ').slice(0,2).join(' ')),datasets:[{label:'Uplift %',data:[18.4,22.1,16.8,9.2,31.4,4.8],backgroundColor:[ra(BL,.6),ra(BL,.6),ra(BL,.6),ra(SA,.6),ra(GR,.6),ra(RE,.5)],borderColor:[BL,BL,BL,SA,GR,RE],borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:true,scales:{x:{grid:{display:false},ticks:{maxRotation:30,font:{size:9}}},y:{grid:{color:'#1A3050'},ticks:{callback:v=>`${v}%`}}},plugins:{legend:{display:false}}}});
+
+/* DIRECT RESPONSE */
+new Chart(document.getElementById('drChart'),{type:'line',data:{labels:mos,datasets:[{label:'Direct Response',data:[580,680,820,710,740,310],borderColor:BL,backgroundColor:ra(BL,.08),borderWidth:2,tension:.4,fill:true,pointRadius:4,pointBackgroundColor:BL},{label:'Indirect',data:[120,140,180,150,160,100],borderColor:PU,backgroundColor:ra(PU,.06),borderWidth:2,tension:.4,fill:true,pointRadius:4,pointBackgroundColor:PU}]},options:{responsive:true,maintainAspectRatio:true,scales:{x:{grid:{display:false}},y:{grid:{color:'#1A3050'},ticks:{callback:v=>`$${v}K`}}},plugins:{legend:{labels:{padding:14,boxWidth:10}}}}});
+
+/* TREND */
+const td={'12w':{l:['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12'],revenue:[88,92,95,102,98,108,112,118,124,132,128,140],open:[27.2,27.8,28.1,28.4,27.9,28.6,28.9,29.1,28.7,29.2,28.8,29.4],ctr:[3.8,3.9,4.0,4.1,4.0,4.2,4.3,4.4,4.2,4.5,4.3,4.6],cvr:[3.4,3.5,3.6,3.7,3.6,3.8,3.9,4.0,3.8,4.1,3.9,4.1],atc:[42,43,43.5,44.2,43.8,44.6,45,45.2,44.8,45.4,44.9,45.6],rpe:[.31,.33,.34,.35,.34,.36,.37,.38,.37,.39,.38,.40],delivered:[950,960,970,980,975,990,1000,1010,1005,1020,1010,1030]},'6m':{l:['Oct','Nov','Dec','Jan','Feb','Mar'],revenue:[380,420,510,440,460,210],open:[26.8,27.4,28.1,28.4,28.9,29.4],ctr:[3.7,3.9,4.2,4.1,4.4,4.6],cvr:[3.3,3.5,3.8,3.6,3.9,4.1],atc:[40,42,44,43.5,44.6,45.6],rpe:[.30,.33,.38,.36,.38,.40],delivered:[8400,8800,9600,9100,9400,5200]},'12m':{l:['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'],revenue:[280,310,340,360,380,400,420,460,510,440,460,210],open:[24.1,25.2,26.0,26.8,27.1,27.4,27.8,28.4,29.2,28.4,28.9,29.4],ctr:[3.1,3.3,3.5,3.6,3.7,3.8,3.9,4.1,4.4,4.1,4.4,4.6],cvr:[2.8,3.0,3.2,3.3,3.4,3.5,3.6,3.8,4.0,3.6,3.9,4.1],atc:[36,38,39.5,40,41.2,42,43,44.2,44.8,43.5,44.6,45.6],rpe:[.22,.25,.27,.29,.30,.31,.33,.36,.40,.36,.38,.40],delivered:[7200,7400,7800,8000,8200,8400,8600,9000,9600,9100,9400,5200]}};
+const mc={revenue:BL,open:SA,ctr:PU,cvr:GR,atc:AM,rpe:BL,delivered:BL};
+const ml={revenue:'Revenue ($K)',open:'Open Rate (%)',ctr:'CTR (%)',cvr:'CVR (%)',atc:'Add to Cart (%)',rpe:'RPE ($)',delivered:'Delivered (K)'};
+let cp='12w',cm='revenue';
+function bld(){const d=td[cp];return{labels:d.l,datasets:[{label:ml[cm],data:d[cm],borderColor:mc[cm],backgroundColor:ra(mc[cm],.07),borderWidth:2.5,tension:.4,fill:true,pointRadius:4,pointBackgroundColor:mc[cm]}]};}
+const tc=new Chart(document.getElementById('trendChart'),{type:'line',data:bld(),options:{responsive:true,maintainAspectRatio:true,scales:{x:{grid:{display:false}},y:{grid:{color:'#1A3050'}}},plugins:{legend:{labels:{padding:14,boxWidth:10}}}}});
+function swPer(p,btn){cp=p;document.querySelectorAll('.tbbar .tbbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');tc.data=bld();tc.update();}
+function swMet(m){cm=m;tc.data=bld();tc.update();}
+
+/* LTV filter helpers */
+document.querySelectorAll('.ltv-filters .ltv-fb:first-child .ltf').forEach((btn,i)=>{
+  const views=['ltv','orders','aov'];
+  btn.onclick=()=>setLtvView(views[i],btn);
+});
+</script>
+</body>
+</html>
